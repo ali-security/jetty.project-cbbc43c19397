@@ -208,14 +208,17 @@ public class DigestAuthentication extends AbstractAuthentication
             if (digester == null)
                 return;
 
+            // The credentials must be hashed with UTF-8, otherwise characters
+            // not representable in ISO-8859-1 would be replaced by '?' and
+            // different passwords would produce the same hash.
             String A1 = user + ":" + realm + ":" + password;
-            String hashA1 = toHexString(digester.digest(A1.getBytes(StandardCharsets.ISO_8859_1)));
+            String hashA1 = toHexString(digester.digest(A1.getBytes(StandardCharsets.UTF_8)));
 
             URI uri = request.getURI();
             String A2 = request.getMethod() + ":" + uri;
             if ("auth-int".equals(qop))
                 A2 += ":" + toHexString(digester.digest(content));
-            String hashA2 = toHexString(digester.digest(A2.getBytes(StandardCharsets.ISO_8859_1)));
+            String hashA2 = toHexString(digester.digest(A2.getBytes(StandardCharsets.UTF_8)));
 
             String nonceCount;
             String clientNonce;
@@ -232,7 +235,7 @@ public class DigestAuthentication extends AbstractAuthentication
                 clientNonce = null;
                 A3 = hashA1 + ":" + nonce + ":" + hashA2;
             }
-            String hashA3 = toHexString(digester.digest(A3.getBytes(StandardCharsets.ISO_8859_1)));
+            String hashA3 = toHexString(digester.digest(A3.getBytes(StandardCharsets.UTF_8)));
 
             StringBuilder value = new StringBuilder("Digest");
             value.append(" username=\"").append(user).append("\"");

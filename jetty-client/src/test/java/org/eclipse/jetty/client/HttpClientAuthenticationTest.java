@@ -143,6 +143,17 @@ public class HttpClientAuthenticationTest extends AbstractHttpClientServerTest
         test_Authentication(new DigestAuthentication(uri, Authentication.ANY_REALM, "digest", "digest"));
     }
 
+    @Test
+    public void test_DigestAuthenticationWithUTF8Password() throws Exception
+    {
+        startDigest(new EmptyServerHandler());
+        URI uri = URI.create(scheme + "://localhost:" + connector.getLocalPort());
+        // The password is the EURO sign, which is not representable in ISO-8859-1,
+        // so both the client and the server must hash the credentials with UTF-8.
+        // @checkstyle-disable-check : AvoidEscapedUnicodeCharactersCheck
+        test_Authentication(new DigestAuthentication(uri, realm, "digest_utf8", "\u20AC"));
+    }
+
     private void test_Authentication(Authentication authentication) throws Exception
     {
         AuthenticationStore authenticationStore = client.getAuthenticationStore();

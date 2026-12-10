@@ -201,6 +201,7 @@ public class DigestAuthenticator extends LoginAuthenticator
                         + "\", nonce=\""
                         + newNonce((Request)request)
                         + "\", algorithm=MD5, qop=\"auth\","
+                        + " charset=UTF-8,"
                         + " stale=" + stale);
                 response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
 
@@ -348,19 +349,15 @@ public class DigestAuthenticator extends LoginAuthenticator
                 else
                 {
                     // calc A1 digest
-                    md.update(username.getBytes(StandardCharsets.ISO_8859_1));
-                    md.update((byte)':');
-                    md.update(realm.getBytes(StandardCharsets.ISO_8859_1));
-                    md.update((byte)':');
-                    md.update(password.getBytes(StandardCharsets.ISO_8859_1));
-                    ha1 = md.digest();
+                    // The credentials must be hashed with UTF-8, otherwise
+                    // characters not representable in ISO-8859-1 would be
+                    // replaced by '?' and different passwords would collide.
+                    String a1 = username + ":" + realm + ":" + password;
+                    ha1 = md.digest(a1.getBytes(StandardCharsets.UTF_8));
                 }
                 // calc A2 digest
-                md.reset();
-                md.update(method.getBytes(StandardCharsets.ISO_8859_1));
-                md.update((byte)':');
-                md.update(uri.getBytes(StandardCharsets.ISO_8859_1));
-                byte[] ha2 = md.digest();
+                String a2 = method + ":" + uri;
+                byte[] ha2 = md.digest(a2.getBytes(StandardCharsets.UTF_8));
 
                 // calc digest
                 // request-digest = <"> < KD ( H(A1), unq(nonce-value) ":"
@@ -369,18 +366,10 @@ public class DigestAuthenticator extends LoginAuthenticator
                 // request-digest = <"> < KD ( H(A1), unq(nonce-value) ":" H(A2)
                 // ) > <">
 
-                md.update(TypeUtil.toString(ha1, 16).getBytes(StandardCharsets.ISO_8859_1));
-                md.update((byte)':');
-                md.update(nonce.getBytes(StandardCharsets.ISO_8859_1));
-                md.update((byte)':');
-                md.update(nc.getBytes(StandardCharsets.ISO_8859_1));
-                md.update((byte)':');
-                md.update(cnonce.getBytes(StandardCharsets.ISO_8859_1));
-                md.update((byte)':');
-                md.update(qop.getBytes(StandardCharsets.ISO_8859_1));
-                md.update((byte)':');
-                md.update(TypeUtil.toString(ha2, 16).getBytes(StandardCharsets.ISO_8859_1));
-                byte[] digest = md.digest();
+                String a3 = TypeUtil.toString(ha1, 16) + ":" +
+                    nonce + ":" + nc + ":" + cnonce + ":" + qop + ":" +
+                    TypeUtil.toString(ha2, 16);
+                byte[] digest = md.digest(a3.getBytes(StandardCharsets.UTF_8));
 
                 // check digest
                 return stringEquals(TypeUtil.toString(digest, 16).toLowerCase(), response == null ? null : response.toLowerCase());
