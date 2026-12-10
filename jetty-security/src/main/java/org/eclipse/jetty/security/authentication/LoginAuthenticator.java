@@ -40,6 +40,7 @@ public abstract class LoginAuthenticator implements Authenticator
     protected LoginService _loginService;
     protected IdentityService _identityService;
     private boolean _renewSession;
+    private boolean _persistAuthenticationCredentials;
     
     
     /* ------------------------------------------------------------ */
@@ -78,6 +79,14 @@ public abstract class LoginAuthenticator implements Authenticator
         if (_identityService==null)
             throw new IllegalStateException("No IdentityService for "+this+" in "+configuration);
         _renewSession=configuration.isSessionRenewedOnAuthentication();
+        _persistAuthenticationCredentials=configuration.isPersistAuthenticationCredentials();
+    }
+    
+    
+    /* ------------------------------------------------------------ */
+    public boolean isPersistAuthenticationCredentials()
+    {
+        return _persistAuthenticationCredentials;
     }
     
     
@@ -85,6 +94,20 @@ public abstract class LoginAuthenticator implements Authenticator
     public LoginService getLoginService()
     {
         return _loginService;
+    }
+
+    /* ------------------------------------------------------------ */
+    /**
+     * Create a {@link SessionAuthentication} to be cached in the session.
+     *
+     * @param method the authentication method
+     * @param userIdentity the authenticated user identity
+     * @param credentials the credentials used to authenticate the user
+     * @return a new SessionAuthentication
+     */
+    public SessionAuthentication newSessionAuthentication(String method, UserIdentity userIdentity, Object credentials)
+    {
+        return new SessionAuthentication(method, userIdentity, credentials, isPersistAuthenticationCredentials());
     }
     
     
